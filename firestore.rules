@@ -1,0 +1,569 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Security Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerified() && request.auth.token.email.lower() == 'ossamak671@gmail.com';
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'university', 'academicYear', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'university', 'academicYear',
+          'specialty', 'bio', 'verified', 'followersCount', 'followingCount',
+          'visibility', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 80
+        && data.university is string && data.university.size() >= 2 && data.university.size() <= 120
+        && data.academicYear is string && data.academicYear.size() >= 2 && data.academicYear.size() <= 60
+        && (!('specialty' in data) || (data.specialty is string && data.specialty.size() <= 80))
+        && (!('bio' in data) || (data.bio is string && data.bio.size() <= 240))
+        && (!('verified' in data) || (data.verified is bool && (data.verified == false || isAdmin())))
+        && (!('followersCount' in data) || (data.followersCount is int && data.followersCount >= 0))
+        && (!('followingCount' in data) || (data.followingCount is int && data.followingCount >= 0))
+        && (!('visibility' in data) || data.visibility == 'public')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivate(data) {
+      return data.keys().hasAll(['uid', 'email', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCadBlock(data) {
+      return data.keys().hasAll([
+          'id', 'title', 'titleEn', 'software', 'category', 'format', 'scale',
+          'fileSize', 'svgKind', 'authorName', 'university', 'authorId',
+          'visibility', 'downloadsCount', 'likesCount', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'title', 'titleEn', 'software', 'category', 'format', 'scale',
+          'fileSize', 'svgKind', 'authorName', 'university', 'authorId', 'authorVerified',
+          'visibility', 'downloadsCount', 'likesCount', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.authorId)
+        && (!('authorVerified' in data) || (data.authorVerified is bool && (data.authorVerified == false || isAdmin())))
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 120
+        && data.titleEn is string && data.titleEn.size() >= 3 && data.titleEn.size() <= 120
+        && data.software in ['AutoCAD', 'Revit', 'SketchUp', 'Rhino 3D', '3ds Max', 'Lumion']
+        && data.category in ['أثاث', 'لاندسكيب', 'أشخاص ومركبات', 'إنشائي وتفاصيل', 'صحية وإضاءة', 'كتل حضرية']
+        && data.format is string && data.format.size() >= 2 && data.format.size() <= 32
+        && data.scale is string && data.scale.size() >= 2 && data.scale.size() <= 24
+        && data.fileSize is string && data.fileSize.size() >= 2 && data.fileSize.size() <= 24
+        && data.svgKind in ['sofa_set', 'palm_tree', 'spiral_stair', 'car_plan', 'curtain_wall', 'desk_studio', 'human_figures', 'sanitary_kit', 'urban_mass', 'truss_roof']
+        && data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 80
+        && data.university is string && data.university.size() >= 2 && data.university.size() <= 120
+        && data.visibility == 'public'
+        && data.downloadsCount is int && data.downloadsCount >= 0
+        && data.likesCount is int && data.likesCount >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStudentProject(data) {
+      return data.keys().hasAll([
+          'id', 'title', 'kind', 'studentName', 'university', 'academicYear',
+          'softwareUsed', 'concept', 'imageUrl', 'scale', 'area', 'authorId',
+          'visibility', 'likesCount', 'bookmarksCount', 'commentsCount', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'title', 'kind', 'studentName', 'university', 'academicYear',
+          'softwareUsed', 'concept', 'imageUrl', 'pdfUrl', 'diagramKind', 'scale', 'area', 'authorId', 'authorVerified',
+          'visibility', 'likesCount', 'bookmarksCount', 'commentsCount', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.authorId)
+        && (!('authorVerified' in data) || (data.authorVerified is bool && (data.authorVerified == false || isAdmin())))
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 140
+        && data.kind in ['بوستر عرض', 'مشروع ستوديو', 'فكرة تصميمية', 'مقطع وتفاصيل']
+        && data.studentName is string && data.studentName.size() >= 2 && data.studentName.size() <= 80
+        && data.university is string && data.university.size() >= 2 && data.university.size() <= 120
+        && data.academicYear is string && data.academicYear.size() >= 2 && data.academicYear.size() <= 60
+        && data.softwareUsed is list && data.softwareUsed.size() >= 1 && data.softwareUsed.size() <= 6
+        && data.softwareUsed[0] is string && data.softwareUsed[0].size() >= 1 && data.softwareUsed[0].size() <= 40
+        && data.concept is string && data.concept.size() >= 10 && data.concept.size() <= 800
+        && data.imageUrl is string && data.imageUrl.size() <= 240000
+        && (!('pdfUrl' in data) || (data.pdfUrl is string && data.pdfUrl.size() <= 450000))
+        && (!('diagramKind' in data) || data.diagramKind in ['pavilion_grid', 'courtyard_sun', 'parametric_shell', 'urban_axon'])
+        && data.scale is string && data.scale.size() >= 2 && data.scale.size() <= 24
+        && data.area is string && data.area.size() >= 2 && data.area.size() <= 32
+        && data.visibility == 'public'
+        && data.likesCount is int && data.likesCount >= 0
+        && data.bookmarksCount is int && data.bookmarksCount >= 0
+        && data.commentsCount is int && data.commentsCount >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidInteractionMark(data) {
+      return data.keys().hasAll(['userId', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'createdAt'])
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && data.createdAt is timestamp;
+    }
+
+    function isValidProjectComment(data) {
+      return data.keys().hasAll(['id', 'authorId', 'authorName', 'university', 'text', 'visibility', 'createdAt'])
+        && data.keys().hasOnly(['id', 'authorId', 'authorVerified', 'authorName', 'university', 'text', 'visibility', 'createdAt'])
+        && isValidId(data.id)
+        && isValidId(data.authorId)
+        && data.authorId == request.auth.uid
+        && (!('authorVerified' in data) || (data.authorVerified is bool && (data.authorVerified == false || isAdmin())))
+        && data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 80
+        && data.university is string && data.university.size() >= 2 && data.university.size() <= 120
+        && data.text is string && data.text.size() >= 2 && data.text.size() <= 500
+        && data.visibility == 'public'
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSponsorAd(data) {
+      return data.keys().hasAll([
+          'id', 'placement', 'sponsorName', 'title', 'description',
+          'ctaLabel', 'ctaUrl', 'active', 'visibility', 'authorId', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'adType', 'placement', 'sponsorName', 'title', 'description',
+          'ctaLabel', 'ctaUrl', 'imageUrl', 'offerCode',
+          'adClient', 'adSlot', 'adFormat', 'embedUrl',
+          'active', 'visibility', 'authorId', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.authorId)
+        && (!('adType' in data) || data.adType in ['direct', 'adsense', 'external_network'])
+        && data.placement in ['blocks-inline', 'software-footer', 'gallery-interstitial', 'workspace-home']
+        && data.sponsorName is string && data.sponsorName.size() >= 2 && data.sponsorName.size() <= 100
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 160
+        && data.description is string && data.description.size() >= 5 && data.description.size() <= 400
+        && data.ctaLabel is string && data.ctaLabel.size() >= 2 && data.ctaLabel.size() <= 60
+        && data.ctaUrl is string && data.ctaUrl.size() >= 1 && data.ctaUrl.size() <= 500
+        && (data.ctaUrl.matches('^https://.+') || data.ctaUrl.matches('^#.+'))
+        && (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 240000))
+        && (!('offerCode' in data) || (data.offerCode is string && data.offerCode.size() <= 40))
+        && (!('adClient' in data) || (data.adClient is string && data.adClient.size() <= 40 && (data.adClient == '' || data.adClient.matches('^ca-pub-[0-9]{10,20}$'))))
+        && (!('adSlot' in data) || (data.adSlot is string && data.adSlot.size() <= 32 && (data.adSlot == '' || data.adSlot.matches('^[0-9]{6,20}$'))))
+        && (!('adFormat' in data) || data.adFormat in ['auto', 'horizontal', 'rectangle'])
+        && (!('embedUrl' in data) || (data.embedUrl is string && data.embedUrl.size() <= 500 && (data.embedUrl == '' || data.embedUrl.matches('^https://.+'))))
+        && data.active is bool
+        && data.visibility == 'public'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSoftwarePackage(data) {
+      return data.keys().hasAll([
+          'id', 'name', 'subtitle', 'vendor', 'version', 'size', 'os', 'license',
+          'category', 'ram', 'gpu', 'storage', 'highlights', 'officialUrl',
+          'directPackageFile', 'monogram', 'downloadsCount', 'visibility', 'authorId', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'name', 'subtitle', 'vendor', 'version', 'size', 'os', 'license',
+          'category', 'ram', 'gpu', 'storage', 'highlights', 'officialUrl',
+          'directPackageFile', 'monogram', 'logoUrl', 'downloadsCount', 'visibility', 'authorId', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.authorId)
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 100
+        && data.subtitle is string && data.subtitle.size() >= 4 && data.subtitle.size() <= 240
+        && data.vendor is string && data.vendor.size() >= 2 && data.vendor.size() <= 100
+        && data.version is string && data.version.size() >= 1 && data.version.size() <= 40
+        && data.size is string && data.size.size() >= 1 && data.size.size() <= 32
+        && data.os is string && data.os.size() >= 2 && data.os.size() <= 60
+        && data.license is string && data.license.size() >= 2 && data.license.size() <= 120
+        && data.category in ['CAD & 2D', 'BIM', '3D Modeling', 'Rendering', 'Urbanism & GIS']
+        && data.ram is string && data.ram.size() >= 2 && data.ram.size() <= 40
+        && data.gpu is string && data.gpu.size() >= 2 && data.gpu.size() <= 60
+        && data.storage is string && data.storage.size() >= 2 && data.storage.size() <= 40
+        && data.highlights is list && data.highlights.size() >= 1 && data.highlights.size() <= 5
+        && data.highlights[0] is string && data.highlights[0].size() <= 160
+        && data.officialUrl is string && data.officialUrl.size() >= 4 && data.officialUrl.size() <= 500
+        && data.directPackageFile is string && data.directPackageFile.size() >= 3 && data.directPackageFile.size() <= 120
+        && data.monogram is string && data.monogram.size() >= 1 && data.monogram.size() <= 4
+        && (!('logoUrl' in data) || (data.logoUrl is string && data.logoUrl.size() <= 500 && (data.logoUrl == '' || data.logoUrl.matches('^https://.+'))))
+        && data.downloadsCount is int && data.downloadsCount >= 0
+        && data.visibility == 'public'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidExternalLibrary(data) {
+      return data.keys().hasAll([
+          'id', 'name', 'url', 'softwareTags', 'category', 'description',
+          'isFree', 'visibility', 'authorId', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'name', 'url', 'softwareTags', 'category', 'description',
+          'isFree', 'visibility', 'authorId', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.authorId)
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 100
+        && data.url is string && data.url.size() >= 8 && data.url.size() <= 500
+        && data.softwareTags is list && data.softwareTags.size() >= 1 && data.softwareTags.size() <= 6
+        && data.softwareTags[0] is string && data.softwareTags[0].size() <= 40
+        && data.category is string && data.category.size() >= 2 && data.category.size() <= 80
+        && data.description is string && data.description.size() >= 5 && data.description.size() <= 300
+        && data.isFree is bool
+        && data.visibility == 'public'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPdfResource(data) {
+      return data.keys().hasAll([
+          'id', 'title', 'category', 'authorName', 'university', 'pages',
+          'fileSize', 'pdfUrl', 'description', 'downloadsCount', 'visibility',
+          'authorId', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'title', 'category', 'authorName', 'university', 'pages',
+          'fileSize', 'pdfUrl', 'description', 'downloadsCount', 'visibility',
+          'authorId', 'authorVerified', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.authorId)
+        && (!('authorVerified' in data) || (data.authorVerified is bool && (data.authorVerified == false || isAdmin())))
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 140
+        && data.category in ['معايير وتصميم', 'تفاصيل تنفيذية', 'بورتفوليو تخرج', 'دليل برامج']
+        && data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 80
+        && data.university is string && data.university.size() >= 2 && data.university.size() <= 120
+        && data.pages is int && data.pages >= 1 && data.pages <= 2000
+        && data.fileSize is string && data.fileSize.size() >= 2 && data.fileSize.size() <= 24
+        && data.pdfUrl is string && data.pdfUrl.size() >= 1 && data.pdfUrl.size() <= 500000
+        && data.description is string && data.description.size() >= 5 && data.description.size() <= 500
+        && data.downloadsCount is int && data.downloadsCount >= 0
+        && data.visibility == 'public'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStudioSentinel(data) {
+      return data.keys().hasAll(['seededBy', 'seededAt'])
+        && data.keys().hasOnly(['seededBy', 'seededAt'])
+        && isValidId(data.seededBy)
+        && data.seededBy == request.auth.uid
+        && data.seededAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+    match /users/{userId} {
+      allow get: if isValidId(userId);
+      allow list: if existing().visibility == 'public' || (isSignedIn() && existing().uid == request.auth.uid);
+      allow create: if isVerified() && isValidId(userId) && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().visibility == 'public'
+        && (!('followersCount' in incoming()) || incoming().followersCount == 0)
+        && (!('followingCount' in incoming()) || incoming().followingCount == 0)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'university', 'academicYear', 'specialty', 'bio', 'verified', 'visibility', 'updatedAt'])) ||
+          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['followingCount', 'updatedAt']) && incoming().followingCount is int && incoming().followingCount >= 0) ||
+          (userId != request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['followersCount', 'updatedAt'])
+            && (
+              (incoming().followersCount == existing().get('followersCount', 0) + 1
+                && !exists(/databases/$(database)/documents/users/$(userId)/followers/$(request.auth.uid))
+                && existsAfter(/databases/$(database)/documents/users/$(userId)/followers/$(request.auth.uid))) ||
+              (incoming().followersCount == existing().get('followersCount', 0) - 1
+                && incoming().followersCount >= 0
+                && exists(/databases/$(database)/documents/users/$(userId)/followers/$(request.auth.uid))
+                && !existsAfter(/databases/$(database)/documents/users/$(userId)/followers/$(request.auth.uid)))
+            ))
+        );
+      allow delete: if isVerified() && isValidId(userId) && isOwner(userId);
+
+      match /private/{docId} {
+        allow get: if isValidId(userId) && isValidId(docId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().uid == request.auth.uid;
+        allow create: if isVerified() && isValidId(userId) && isValidId(docId) && isOwner(userId)
+          && isValidUserPrivate(incoming())
+          && incoming().updatedAt == request.time;
+        allow update: if isVerified() && isValidId(userId) && isValidId(docId) && isOwner(userId)
+          && isValidUserPrivate(incoming())
+          && incoming().uid == existing().uid
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'updatedAt']);
+        allow delete: if isVerified() && isValidId(userId) && isValidId(docId) && isOwner(userId);
+      }
+
+      match /followers/{followerId} {
+        allow get: if isValidId(userId) && isValidId(followerId)
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow list: if isSignedIn() && existing().userId == request.auth.uid;
+        allow create: if isVerified() && isValidId(userId) && isValidId(followerId) && isOwner(followerId)
+          && userId != followerId
+          && isValidInteractionMark(incoming())
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow delete: if isVerified() && isValidId(userId) && isValidId(followerId) && isOwner(followerId);
+      }
+
+      match /following/{targetId} {
+        allow get: if isValidId(userId) && isValidId(targetId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().userId == request.auth.uid;
+        allow create: if isVerified() && isValidId(userId) && isValidId(targetId) && isOwner(userId)
+          && userId != targetId
+          && isValidInteractionMark(incoming())
+          && incoming().createdAt == request.time;
+        allow delete: if isVerified() && isValidId(userId) && isValidId(targetId) && isOwner(userId);
+      }
+    }
+
+    match /blocks/{blockId} {
+      allow get: if isValidId(blockId) && (existing().visibility == 'public' || (isSignedIn() && existing().authorId == request.auth.uid));
+      allow list: if existing().visibility == 'public' || (isSignedIn() && existing().authorId == request.auth.uid);
+
+      allow create: if isVerified() && isValidId(blockId)
+        && isValidCadBlock(incoming())
+        && incoming().id == blockId
+        && incoming().authorId == request.auth.uid
+        && incoming().downloadsCount == 0
+        && incoming().likesCount == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified() && isValidId(blockId)
+        && isValidCadBlock(incoming())
+        && incoming().id == existing().id
+        && incoming().authorId == existing().authorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (existing().authorId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'titleEn', 'category', 'scale', 'updatedAt'])) ||
+          (incoming().diff(existing()).affectedKeys().hasOnly(['downloadsCount', 'updatedAt']) && incoming().downloadsCount == existing().downloadsCount + 1) ||
+          (incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt']) && incoming().likesCount == existing().likesCount + 1 && !exists(/databases/$(database)/documents/blocks/$(blockId)/likes/$(request.auth.uid)) && existsAfter(/databases/$(database)/documents/blocks/$(blockId)/likes/$(request.auth.uid))) ||
+          (incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt']) && incoming().likesCount == existing().likesCount - 1 && exists(/databases/$(database)/documents/blocks/$(blockId)/likes/$(request.auth.uid)) && !existsAfter(/databases/$(database)/documents/blocks/$(blockId)/likes/$(request.auth.uid)))
+        );
+
+      allow delete: if isVerified() && isValidId(blockId) && (existing().authorId == request.auth.uid || isAdmin());
+
+      match /likes/{userId} {
+        allow get: if isValidId(blockId) && isValidId(userId) && isOwner(userId)
+          && exists(/databases/$(database)/documents/blocks/$(blockId));
+        allow list: if isSignedIn() && existing().userId == request.auth.uid;
+        allow create: if isVerified() && isValidId(blockId) && isValidId(userId) && isOwner(userId)
+          && isValidInteractionMark(incoming())
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/blocks/$(blockId));
+        allow delete: if isVerified() && isValidId(blockId) && isValidId(userId) && isOwner(userId)
+          && exists(/databases/$(database)/documents/blocks/$(blockId));
+      }
+    }
+
+    match /projects/{projectId} {
+      allow get: if isValidId(projectId) && (existing().visibility == 'public' || (isSignedIn() && existing().authorId == request.auth.uid));
+      allow list: if existing().visibility == 'public' || (isSignedIn() && existing().authorId == request.auth.uid);
+
+      allow create: if isVerified() && isValidId(projectId)
+        && isValidStudentProject(incoming())
+        && incoming().id == projectId
+        && incoming().authorId == request.auth.uid
+        && incoming().likesCount == 0
+        && incoming().bookmarksCount == 0
+        && incoming().commentsCount == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified() && isValidId(projectId)
+        && isValidStudentProject(incoming())
+        && incoming().id == existing().id
+        && incoming().authorId == existing().authorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (existing().authorId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'kind', 'concept', 'scale', 'area', 'softwareUsed', 'pdfUrl', 'updatedAt'])) ||
+          (incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt']) && incoming().likesCount == existing().likesCount + 1 && !exists(/databases/$(database)/documents/projects/$(projectId)/likes/$(request.auth.uid)) && existsAfter(/databases/$(database)/documents/projects/$(projectId)/likes/$(request.auth.uid))) ||
+          (incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt']) && incoming().likesCount == existing().likesCount - 1 && exists(/databases/$(database)/documents/projects/$(projectId)/likes/$(request.auth.uid)) && !existsAfter(/databases/$(database)/documents/projects/$(projectId)/likes/$(request.auth.uid))) ||
+          (incoming().diff(existing()).affectedKeys().hasOnly(['bookmarksCount', 'updatedAt']) && incoming().bookmarksCount == existing().bookmarksCount + 1 && !exists(/databases/$(database)/documents/projects/$(projectId)/bookmarks/$(request.auth.uid)) && existsAfter(/databases/$(database)/documents/projects/$(projectId)/bookmarks/$(request.auth.uid))) ||
+          (incoming().diff(existing()).affectedKeys().hasOnly(['bookmarksCount', 'updatedAt']) && incoming().bookmarksCount == existing().bookmarksCount - 1 && exists(/databases/$(database)/documents/projects/$(projectId)/bookmarks/$(request.auth.uid)) && !existsAfter(/databases/$(database)/documents/projects/$(projectId)/bookmarks/$(request.auth.uid))) ||
+          (incoming().diff(existing()).affectedKeys().hasOnly(['commentsCount', 'updatedAt']) && incoming().commentsCount == existing().commentsCount + 1)
+        );
+
+      allow delete: if isVerified() && isValidId(projectId) && (existing().authorId == request.auth.uid || isAdmin());
+
+      match /likes/{userId} {
+        allow get: if isValidId(projectId) && isValidId(userId) && isOwner(userId)
+          && exists(/databases/$(database)/documents/projects/$(projectId));
+        allow list: if isSignedIn() && existing().userId == request.auth.uid;
+        allow create: if isVerified() && isValidId(projectId) && isValidId(userId) && isOwner(userId)
+          && isValidInteractionMark(incoming())
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/projects/$(projectId));
+        allow delete: if isVerified() && isValidId(projectId) && isValidId(userId) && isOwner(userId)
+          && exists(/databases/$(database)/documents/projects/$(projectId));
+      }
+
+      match /bookmarks/{userId} {
+        allow get: if isValidId(projectId) && isValidId(userId) && isOwner(userId)
+          && exists(/databases/$(database)/documents/projects/$(projectId));
+        allow list: if isSignedIn() && existing().userId == request.auth.uid;
+        allow create: if isVerified() && isValidId(projectId) && isValidId(userId) && isOwner(userId)
+          && isValidInteractionMark(incoming())
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/projects/$(projectId));
+        allow delete: if isVerified() && isValidId(projectId) && isValidId(userId) && isOwner(userId)
+          && exists(/databases/$(database)/documents/projects/$(projectId));
+      }
+
+      match /comments/{commentId} {
+        allow get: if isValidId(projectId) && isValidId(commentId) && existing().visibility == 'public'
+          && exists(/databases/$(database)/documents/projects/$(projectId));
+        allow list: if existing().visibility == 'public';
+        allow create: if isVerified() && isValidId(projectId) && isValidId(commentId)
+          && isValidProjectComment(incoming())
+          && incoming().id == commentId
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/projects/$(projectId));
+        allow delete: if isVerified() && isValidId(projectId) && isValidId(commentId)
+          && (existing().authorId == request.auth.uid || isAdmin());
+      }
+    }
+
+    match /sponsors/{sponsorId} {
+      allow get: if isValidId(sponsorId) && (existing().active == true || isAdmin());
+      allow list: if existing().active == true || isAdmin();
+      allow create: if isAdmin() && isValidId(sponsorId)
+        && isValidSponsorAd(incoming())
+        && incoming().id == sponsorId
+        && incoming().authorId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(sponsorId)
+        && isValidSponsorAd(incoming())
+        && incoming().id == existing().id
+        && incoming().authorId == existing().authorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'adType', 'placement', 'sponsorName', 'title', 'description',
+          'ctaLabel', 'ctaUrl', 'imageUrl', 'offerCode',
+          'adClient', 'adSlot', 'adFormat', 'embedUrl',
+          'active', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(sponsorId);
+    }
+
+    match /software/{softwareId} {
+      allow get: if isValidId(softwareId) && (existing().visibility == 'public' || isAdmin());
+      allow list: if existing().visibility == 'public';
+      allow create: if isAdmin() && isValidId(softwareId)
+        && isValidSoftwarePackage(incoming())
+        && incoming().id == softwareId
+        && incoming().authorId == request.auth.uid
+        && incoming().downloadsCount == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(softwareId)
+        && isValidSoftwarePackage(incoming())
+        && incoming().id == existing().id
+        && incoming().authorId == existing().authorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (incoming().diff(existing()).affectedKeys().hasOnly(['downloadsCount', 'updatedAt']) && incoming().downloadsCount == existing().downloadsCount + 1)
+        );
+      allow delete: if isAdmin() && isValidId(softwareId);
+    }
+
+    match /externalLibraries/{libraryId} {
+      allow get: if isValidId(libraryId) && (existing().visibility == 'public' || isAdmin());
+      allow list: if existing().visibility == 'public';
+      allow create: if isAdmin() && isValidId(libraryId)
+        && isValidExternalLibrary(incoming())
+        && incoming().id == libraryId
+        && incoming().authorId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(libraryId)
+        && isValidExternalLibrary(incoming())
+        && incoming().id == existing().id
+        && incoming().authorId == existing().authorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'url', 'softwareTags', 'category', 'description', 'isFree', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(libraryId);
+    }
+
+    match /pdfs/{pdfId} {
+      allow get: if isValidId(pdfId) && (existing().visibility == 'public' || (isSignedIn() && existing().authorId == request.auth.uid));
+      allow list: if existing().visibility == 'public' || (isSignedIn() && existing().authorId == request.auth.uid);
+      allow create: if isVerified() && isValidId(pdfId)
+        && isValidPdfResource(incoming())
+        && incoming().id == pdfId
+        && incoming().authorId == request.auth.uid
+        && incoming().downloadsCount == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(pdfId)
+        && isValidPdfResource(incoming())
+        && incoming().id == existing().id
+        && incoming().authorId == existing().authorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (existing().authorId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'description', 'pdfUrl', 'pages', 'fileSize', 'updatedAt'])) ||
+          (incoming().diff(existing()).affectedKeys().hasOnly(['downloadsCount', 'updatedAt']) && incoming().downloadsCount == existing().downloadsCount + 1)
+        );
+      allow delete: if isVerified() && isValidId(pdfId) && (existing().authorId == request.auth.uid || isAdmin());
+    }
+
+    match /meta/{docId} {
+      allow get: if isValidId(docId) && isSignedIn();
+      allow create: if isAdmin() && isValidId(docId)
+        && isValidStudioSentinel(incoming())
+        && incoming().seededAt == request.time;
+      allow update, delete: if false;
+    }
+  }
+}

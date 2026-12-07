@@ -1,0 +1,286 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Public student studio profile without PII.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "university": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "academicYear": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "specialty": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "bio": { "type": "string", "minLength": 0, "maxLength": 240 },
+        "verified": { "type": "boolean" },
+        "followersCount": { "type": "number" },
+        "followingCount": { "type": "number" },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "university", "academicYear", "createdAt", "updatedAt"]
+    },
+    "UserPrivate": {
+      "title": "UserPrivate",
+      "description": "Isolated PII document for authenticated student account.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 160 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "updatedAt"]
+    },
+    "CadBlock": {
+      "title": "CadBlock",
+      "description": "Architectural CAD or BIM block shared in the studio library.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "titleEn": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "software": { "type": "string", "enum": ["AutoCAD", "Revit", "SketchUp", "Rhino 3D", "3ds Max", "Lumion"] },
+        "category": { "type": "string", "enum": ["أثاث", "لاندسكيب", "أشخاص ومركبات", "إنشائي وتفاصيل", "صحية وإضاءة", "كتل حضرية"] },
+        "format": { "type": "string", "minLength": 2, "maxLength": 32 },
+        "scale": { "type": "string", "minLength": 2, "maxLength": 24 },
+        "fileSize": { "type": "string", "minLength": 2, "maxLength": 24 },
+        "svgKind": { "type": "string", "enum": ["sofa_set", "palm_tree", "spiral_stair", "car_plan", "curtain_wall", "desk_studio", "human_figures", "sanitary_kit", "urban_mass", "truss_roof"] },
+        "authorName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "university": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorVerified": { "type": "boolean" },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "downloadsCount": { "type": "number" },
+        "likesCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "titleEn", "software", "category", "format", "scale", "fileSize", "svgKind", "authorName", "university", "authorId", "visibility", "downloadsCount", "likesCount", "createdAt", "updatedAt"]
+    },
+    "StudentProject": {
+      "title": "StudentProject",
+      "description": "Student architectural project poster, studio board, or design concept.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "kind": { "type": "string", "enum": ["بوستر عرض", "مشروع ستوديو", "فكرة تصميمية", "مقطع وتفاصيل"] },
+        "studentName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "university": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "academicYear": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "softwareUsed": { "type": "array", "description": "Up to 6 software names used in the project." },
+        "concept": { "type": "string", "minLength": 10, "maxLength": 800 },
+        "imageUrl": { "type": "string", "minLength": 0, "maxLength": 240000 },
+        "pdfUrl": { "type": "string", "minLength": 0, "maxLength": 450000 },
+        "diagramKind": { "type": "string", "enum": ["pavilion_grid", "courtyard_sun", "parametric_shell", "urban_axon"] },
+        "scale": { "type": "string", "minLength": 2, "maxLength": 24 },
+        "area": { "type": "string", "minLength": 2, "maxLength": 32 },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorVerified": { "type": "boolean" },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "likesCount": { "type": "number" },
+        "bookmarksCount": { "type": "number" },
+        "commentsCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "kind", "studentName", "university", "academicYear", "softwareUsed", "concept", "imageUrl", "scale", "area", "authorId", "visibility", "likesCount", "bookmarksCount", "commentsCount", "createdAt", "updatedAt"]
+    },
+    "InteractionMark": {
+      "title": "InteractionMark",
+      "description": "Atomic like or bookmark marker owned by a single student.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "createdAt"]
+    },
+    "ProjectComment": {
+      "title": "ProjectComment",
+      "description": "Architectural critique comment on a student project.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorVerified": { "type": "boolean" },
+        "authorName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "university": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "text": { "type": "string", "minLength": 2, "maxLength": 500 },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "authorId", "authorName", "university", "text", "visibility", "createdAt"]
+    },
+    "SponsorAd": {
+      "title": "SponsorAd",
+      "description": "Admin-managed educational sponsor, Google AdSense, or external ad network placement.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "adType": { "type": "string", "enum": ["direct", "adsense", "external_network"] },
+        "placement": { "type": "string", "enum": ["blocks-inline", "software-footer", "gallery-interstitial", "workspace-home"] },
+        "sponsorName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "title": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "description": { "type": "string", "minLength": 5, "maxLength": 400 },
+        "ctaLabel": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "ctaUrl": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "imageUrl": { "type": "string", "minLength": 0, "maxLength": 240000 },
+        "offerCode": { "type": "string", "minLength": 0, "maxLength": 40 },
+        "adClient": { "type": "string", "minLength": 0, "maxLength": 40 },
+        "adSlot": { "type": "string", "minLength": 0, "maxLength": 32 },
+        "adFormat": { "type": "string", "enum": ["auto", "horizontal", "rectangle"] },
+        "embedUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "active": { "type": "boolean" },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "placement", "sponsorName", "title", "description", "ctaLabel", "ctaUrl", "active", "visibility", "authorId", "createdAt", "updatedAt"]
+    },
+    "SoftwarePackage": {
+      "title": "SoftwarePackage",
+      "description": "Admin-managed architectural software entry.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "subtitle": { "type": "string", "minLength": 4, "maxLength": 240 },
+        "vendor": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "version": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "size": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "os": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "license": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "category": { "type": "string", "enum": ["CAD & 2D", "BIM", "3D Modeling", "Rendering", "Urbanism & GIS"] },
+        "ram": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "gpu": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "storage": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "highlights": { "type": "array", "description": "Up to 5 highlights." },
+        "officialUrl": { "type": "string", "minLength": 4, "maxLength": 500 },
+        "directPackageFile": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "monogram": { "type": "string", "minLength": 1, "maxLength": 4 },
+        "logoUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "downloadsCount": { "type": "number" },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "subtitle", "vendor", "version", "size", "os", "license", "category", "ram", "gpu", "storage", "highlights", "officialUrl", "directPackageFile", "monogram", "downloadsCount", "visibility", "authorId", "createdAt", "updatedAt"]
+    },
+    "ExternalLibrary": {
+      "title": "ExternalLibrary",
+      "description": "Free external CAD and BIM block platform link.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "url": { "type": "string", "minLength": 8, "maxLength": 500 },
+        "softwareTags": { "type": "array", "description": "Up to 6 supported software names." },
+        "category": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "description": { "type": "string", "minLength": 5, "maxLength": 300 },
+        "isFree": { "type": "boolean" },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "url", "softwareTags", "category", "description", "isFree", "visibility", "authorId", "createdAt", "updatedAt"]
+    },
+    "PdfResource": {
+      "title": "PdfResource",
+      "description": "Architectural PDF reference, portfolio, or standard guide.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "category": { "type": "string", "enum": ["معايير وتصميم", "تفاصيل تنفيذية", "بورتفوليو تخرج", "دليل برامج"] },
+        "authorName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "university": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "pages": { "type": "number" },
+        "fileSize": { "type": "string", "minLength": 2, "maxLength": 24 },
+        "pdfUrl": { "type": "string", "minLength": 1, "maxLength": 500000 },
+        "description": { "type": "string", "minLength": 5, "maxLength": 500 },
+        "downloadsCount": { "type": "number" },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "category", "authorName", "university", "pages", "fileSize", "pdfUrl", "description", "downloadsCount", "visibility", "authorId", "createdAt", "updatedAt"]
+    },
+    "StudioSentinel": {
+      "title": "StudioSentinel",
+      "description": "One-time admin initialization sentinel document.",
+      "type": "object",
+      "properties": {
+        "seededBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "seededAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["seededBy", "seededAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Public studio profile for a student."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivate" },
+      "description": "Owner-only PII storage."
+    },
+    "/users/{userId}/followers/{followerId}": {
+      "schema": { "$ref": "#/entities/InteractionMark" },
+      "description": "Students following this architect."
+    },
+    "/users/{userId}/following/{targetId}": {
+      "schema": { "$ref": "#/entities/InteractionMark" },
+      "description": "Architects followed by this student."
+    },
+    "/blocks/{blockId}": {
+      "schema": { "$ref": "#/entities/CadBlock" },
+      "description": "Shared architectural CAD and BIM block catalog."
+    },
+    "/blocks/{blockId}/likes/{userId}": {
+      "schema": { "$ref": "#/entities/InteractionMark" },
+      "description": "Per-user like record for a CAD block."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/StudentProject" },
+      "description": "Student architectural projects, posters, and design concepts."
+    },
+    "/projects/{projectId}/likes/{userId}": {
+      "schema": { "$ref": "#/entities/InteractionMark" },
+      "description": "Per-user like record for a student project."
+    },
+    "/projects/{projectId}/bookmarks/{userId}": {
+      "schema": { "$ref": "#/entities/InteractionMark" },
+      "description": "Per-user bookmark record for a student project."
+    },
+    "/projects/{projectId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/ProjectComment" },
+      "description": "Critique comments subcollection under a student project."
+    },
+    "/sponsors/{sponsorId}": {
+      "schema": { "$ref": "#/entities/SponsorAd" },
+      "description": "Admin-managed educational sponsor advertisements."
+    },
+    "/software/{softwareId}": {
+      "schema": { "$ref": "#/entities/SoftwarePackage" },
+      "description": "Admin-managed architectural software packages."
+    },
+    "/externalLibraries/{libraryId}": {
+      "schema": { "$ref": "#/entities/ExternalLibrary" },
+      "description": "Curated and admin-managed external free CAD/BIM block websites."
+    },
+    "/pdfs/{pdfId}": {
+      "schema": { "$ref": "#/entities/PdfResource" },
+      "description": "Architectural PDF references, portfolios, and guides."
+    },
+    "/meta/{docId}": {
+      "schema": { "$ref": "#/entities/StudioSentinel" },
+      "description": "Admin-controlled initialization sentinel documents."
+    }
+  }
+}

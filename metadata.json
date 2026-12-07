@@ -1,0 +1,6 @@
+{
+  "name": "مِقياس | منصة العمارة للطلبة",
+  "description": "مكتبة بلوكات أوتوكاد وريفيت وسكاتشاب، تحميل البرامج المعمارية، ومعرض بوسترات وأعمال طلبة العمارة بتجربة متزامنة وهادئة.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
