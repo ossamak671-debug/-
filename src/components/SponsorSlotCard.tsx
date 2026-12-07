@@ -140,9 +140,6 @@ export const SponsorSlotCard: React.FC<{
             data-ad-format={sponsor.adFormat || 'auto'}
             data-full-width-responsive="true"
           />
-          <div className="text-[11px] text-[#4A525D] mt-1 font-mono" dir="ltr">
-            AdSense Unit: {validClient} / {validSlot}
-          </div>
         </div>
       </aside>
     );

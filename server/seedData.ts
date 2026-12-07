@@ -478,28 +478,4 @@ export const INITIAL_PROJECTS: StudentProject[] = [
   },
 ];
 
-export const INITIAL_SPONSORS: SponsorSlot[] = [
-  {
-    id: 'ad-drafting-kit',
-    placement: 'blocks-inline',
-    sponsorName: 'مرسم الأدوات الهندسية',
-    title: 'حقيبة أدوات الرسم المعماري والماكيت للطلبة بخصم جامعي 25%',
-    description:
-      'مساطر ألمنيوم ثلاثية المقاييس، أقلام تحبير هندسية 0.1–0.5 مم، وخشب بالسا لعمل النماذج الأولية.',
-    ctaLabel: 'تصفح عروض الطلبة',
-    ctaUrl: '#studio-offers',
-    imageUrl: '/src/assets/images/sponsor_studio_kit_1796649665953.jpg',
-    offerCode: 'ARCH25',
-  },
-  {
-    id: 'ad-plotter-print',
-    placement: 'software-footer',
-    sponsorName: 'مطبعة اللوحات المعمارية A0',
-    title: 'طباعة بوسترات التحكيم A0 و A1 على ورق مات 180 غرام خلال ساعتين',
-    description:
-      'توصيل مباشر للكليات الجامعية مع معايرة ألوان المخططات واللقطات ثلاثية الأبعاد قبل الطباعة.',
-    ctaLabel: 'احجز دور الطباعة',
-    ctaUrl: '#print-studio',
-    offerCode: 'JURY-PRINT',
-  },
-];
+export const INITIAL_SPONSORS: SponsorSlot[] = [];

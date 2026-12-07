@@ -62,7 +62,7 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
   const [statusMsg, setStatusMsg] = useState('');
 
   // Ad Form
-  const [adType, setAdType] = useState<AdType>('direct');
+  const [adType, setAdType] = useState<AdType>('adsense');
   const [adPlacement, setAdPlacement] = useState<SponsorSlot['placement']>('blocks-inline');
   const [adSponsor, setAdSponsor] = useState('');
   const [adTitle, setAdTitle] = useState('');
@@ -636,7 +636,21 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
           </form>
 
           <div className="lg:col-span-7 space-y-3">
-            {sponsors.map((ad) => {
+            {sponsors.length === 0 ? (
+              <div className="bg-white border border-[#E2E5E9] rounded-xl p-6 text-center space-y-2">
+                <div className="text-sm font-semibold text-[#14171A]">
+                  إعلانات Google AdSense التلقائية مفعّلة في الموقع
+                </div>
+                <p className="text-xs text-[#4A525D] leading-relaxed max-w-md mx-auto">
+                  تمت إزالة الإعلانات الافتراضية والاعتماد على AdSense (
+                  <span className="font-mono" dir="ltr">
+                    ca-pub-6905486206670848
+                  </span>
+                  ). يمكنك إضافة وحدات Ad Slot محددة من النموذج الجانبي متى شئت.
+                </p>
+              </div>
+            ) : (
+              sponsors.map((ad) => {
               const isCloud = firestoreSponsorIds.has(ad.id);
               const isActive = ad.active ?? true;
               const typeLabel =
@@ -685,7 +699,8 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
                   )}
                 </div>
               );
-            })}
+            })
+            )}
           </div>
         </div>
       )}

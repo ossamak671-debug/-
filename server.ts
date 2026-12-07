@@ -47,6 +47,12 @@ async function createServer() {
     res.json({ ok: true });
   });
 
+  app.get('/ads.txt', (_req, res) => {
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.send('google.com, pub-6905486206670848, DIRECT, f08c47fec0942fa0\n');
+  });
+
   // Real CAD / 3D Block Download Endpoint (.dxf for AutoCAD/Revit, .obj for 3D software)
   app.get('/api/download/block/:id', (req, res) => {
     const { id } = req.params;
