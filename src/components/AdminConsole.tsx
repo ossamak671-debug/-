@@ -71,7 +71,7 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
   const [adCtaUrl, setAdCtaUrl] = useState('https://');
   const [adCode, setAdCode] = useState('');
   const [adImageUrl, setAdImageUrl] = useState('');
-  const [adClient, setAdClient] = useState('');
+  const [adClient, setAdClient] = useState('ca-pub-6905486206670848');
   const [adSlot, setAdSlot] = useState('');
   const [adFormat, setAdFormat] = useState<'auto' | 'horizontal' | 'rectangle'>('auto');
   const [adEmbedUrl, setAdEmbedUrl] = useState('');
@@ -187,7 +187,7 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
       setAdDesc('');
       setAdCode('');
       setAdImageUrl('');
-      setAdClient('');
+      setAdClient('ca-pub-6905486206670848');
       setAdSlot('');
       setAdEmbedUrl('');
       flash('تمت إضافة الوحدة الإعلانية ونشرها.');

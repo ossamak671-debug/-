@@ -68,7 +68,12 @@ export const SponsorSlotCard: React.FC<{
     if (dismissed || adType !== 'adsense' || !validClient || !validSlot) return;
 
     const scriptId = `adsense-script-${validClient}`;
-    if (!document.getElementById(scriptId)) {
+    const existingScript =
+      document.getElementById(scriptId) ||
+      document.querySelector(
+        `script[src*="adsbygoogle.js?client=${encodeURIComponent(validClient)}"]`
+      );
+    if (!existingScript) {
       const script = document.createElement('script');
       script.id = scriptId;
       script.async = true;
